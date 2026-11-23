@@ -130,7 +130,10 @@ namespace PixelSurvivor
             foreach(var stage in data.stages){stage.title=Translate(stage.title);stage.description=Translate(stage.description);}
             foreach(var u in data.commonUpgrades)u.title=Translate(u.title);
         }
-        public static string StatEffect(StatBonus b)
+        public static string StatEffect(StatBonus b) => "단계당 "+FormatStatEffect(b,1);
+        internal static string StatEffectPreview(StatBonus b,int level) => FormatStatEffect(b,level,level+1);
+
+        static string FormatStatEffect(StatBonus b,int level,int nextLevel=0)
         {
             string label;bool percent=true;string sign="+";
             switch(b.kind)
@@ -153,7 +156,12 @@ namespace PixelSurvivor
                 case StatKind.Knockback:label="넉백";break;
                 default:label="효과";break;
             }
-            return "단계당 "+label+" "+sign+(b.amount*(percent?100:1)).ToString("0.##")+(percent?"%":"");
+            string Value(int atLevel)
+            {
+                float amount=b.amount*atLevel*(percent?100:1);
+                return (amount==0?"":sign)+amount.ToString("0.##")+(percent?"%":"");
+            }
+            return label+" "+Value(level)+(nextLevel>0?" → "+Value(nextLevel):"");
         }
     }
 }

@@ -156,34 +156,89 @@ namespace PixelSurvivor
             NewModal("레벨 상승 · 장비 선택", "공격형 "+c.Equipment.Weapons.Count+" / 7     강화형 "+c.Equipment.Passives.Count+" / 7");
             for(int i=0;i<choices.Length;i++)
             {
-                int index=i;var choice=choices[i];float x=(i-(choices.Length-1)*0.5f)*470;
-                var button=ButtonAt(modal.transform,"",x,-20,440,430,()=>c.Game.SelectUpgrade(index));
+                int index=i;
+                var choice=choices[i];
+                bool isWeapon=choice.kind==EquipmentChoiceKind.Weapon;
+                float x=(i-(choices.Length-1)*0.5f)*470;
+                var button=ButtonAt(modal.transform,"",x,-37,440,540,()=>c.Game.SelectUpgrade(index));
                 var root=button.transform;
                 button.GetComponent<Image>().color=new Color(.055f,.105f,.17f,.98f);
-                var top=Box("Card accent",root,new Vector2(0,207),new Vector2(428,5),choice.kind==EquipmentChoiceKind.Weapon?new Color(.35f,.9f,1):new Color(.82f,.61f,1));top.raycastTarget=false;
-                var iconFrame=Box("Equipment sigil",root,new Vector2(0,135),new Vector2(90,90),new Color(.13f,.24f,.33f));iconFrame.raycastTarget=false;
-                string title="",description="",condition="";Sprite icon=null,partnerIcon=null;bool owned=false;
-                if(choice.kind==EquipmentChoiceKind.Weapon)
-                {
-                    var w=c.Equipment.Find(choice.weapon);title=choice.weapon.title+"\n"+(w==null?"새 공격형 장비":"레벨 "+w.level+" > "+(w.level+1));
-                    description=choice.weapon.description+"\n레벨에 따라 공격 성능이 강화됩니다.";
-                    condition=c.Equipment.EvolutionStatus(choice.weapon);icon=choice.weapon.icon;
-                    var partner=choice.weapon.evolutionPartner;partnerIcon=partner!=null?partner.icon:null;owned=partner!=null && c.Equipment.Find(partner)!=null;
-                }
-                else if(choice.kind==EquipmentChoiceKind.Passive)
-                {
-                    var p=c.Equipment.Find(choice.passive);title=choice.passive.title+"\n"+(p==null?"새 강화형 장비":"레벨 "+p.level+" > "+(p.level+1));
-                    description=choice.passive.description+"\n강화형 장비는 진화하지 않습니다.";
-                    condition="진화 조합\n"+c.Equipment.Synergy(choice.passive);icon=choice.passive.icon;
-                }
-                TextAt(root,choice.kind==EquipmentChoiceKind.Weapon?"공격형":"강화형",0,182,390,35,19,Muted);
-                TextAt(root,title,0,52,410,90,30,Mint);
-                TextAt(root,description,0,-48,405,112,22,Color.white);
-                TextAt(root,condition,0,-155,400,95,17,choice.kind==EquipmentChoiceKind.Weapon&&!owned?Muted:Mint);
-                if(icon!=null)Icon(root,icon,0,135,70,Color.white);
-                if(partnerIcon!=null)Icon(root,partnerIcon,165,-175,40,owned?Color.white:Color.gray);
+                var accent=isWeapon?new Color(.35f,.9f,1):new Color(.82f,.61f,1);
+                Box("Card accent",root,new Vector2(0,262),new Vector2(428,5),accent).raycastTarget=false;
+                Box("Equipment sigil",root,new Vector2(0,182),new Vector2(74,74),new Color(.13f,.24f,.33f)).raycastTarget=false;
+
+                var weapon=isWeapon?choice.weapon:null;
+                var passive=isWeapon?null:choice.passive;
+                var equippedWeapon=isWeapon?c.Equipment.Find(weapon):null;
+                var equippedPassive=isWeapon?null:c.Equipment.Find(passive);
+                var icon=isWeapon?weapon.icon:passive.icon;
+                string title=isWeapon?weapon.title:passive.title;
+                string description=isWeapon?weapon.description:passive.description;
+                int level=isWeapon?(equippedWeapon?.level??0):(equippedPassive?.level??0);
+                string levelText=level==0?(isWeapon?"새 공격형 장비":"새 강화형 장비"):"레벨 "+level+" → "+(level+1);
+
+                TextAt(root,isWeapon?"공격형":"강화형",0,237,390,28,19,accent);
+                if(icon!=null)Icon(root,icon,0,182,60,Color.white);
+                TextAt(root,title,0,123,410,40,30,Mint);
+                TextAt(root,levelText,0,86,410,32,24,Mint);
+                TextAt(root,description,0,35,405,66,22,Color.white);
+                string preview=isWeapon?WeaponChoicePreview(weapon,level):KoreanText.StatEffectPreview(passive.bonus,level);
+                TextAt(root,preview,0,-45,404,80,22,accent).fontStyle=FontStyle.Bold;
+                DrawChoiceEvolution(root,weapon,passive);
             }
             SelectFirst(modal);
+        }
+        string WeaponChoicePreview(WeaponData weapon,int level)
+        {
+            string Stat(string label,System.Func<WeaponData,int,bool,float> value,string unit="")
+            {
+                string next=value(weapon,level+1,false).ToString("0.##")+unit;
+                return label+" "+(level==0?next:value(weapon,level,false).ToString("0.##")+unit+" → "+next);
+            }
+            return Stat("기본 위력",c.Arsenal.AttackPower)+"   "+Stat("범위",c.Arsenal.AttackArea)+"\n"+
+                Stat("공격 간격",c.Arsenal.AttackInterval,"초");
+        }
+
+        void DrawChoiceEvolution(Transform root,WeaponData weapon,PassiveEquipmentData passive)
+        {
+            var recipes=new List<WeaponData>();
+            if(weapon!=null)
+            {
+                if(weapon.evolutionPartner!=null)recipes.Add(weapon);
+            }
+            else
+            {
+                foreach(var candidate in c.Data.weapons)
+                    if(candidate!=null && candidate.evolutionPartner==passive)recipes.Add(candidate);
+            }
+
+            var panel=Box("Evolution recipes",root,new Vector2(0,-171),new Vector2(416,176),new Color(.10f,.18f,.27f));
+            panel.raycastTarget=false;
+            var highlight=new Color(1,.87f,.57f);
+            TextAt(panel.transform,passive!=null?"진화시키는 공격형 장비":"진화에 필요한 강화형 장비",0,65,396,32,23,highlight).fontStyle=FontStyle.Bold;
+            if(recipes.Count==0)
+            {
+                TextAt(panel.transform,"연결된 진화 조합 없음",0,-8,390,52,22,Muted);
+                return;
+            }
+
+            float rowHeight=Mathf.Min(66f,132f/recipes.Count);
+            for(int i=0;i<recipes.Count;i++)
+            {
+                var recipe=recipes[i];
+                float y=-20+rowHeight*((recipes.Count-1)*.5f-i);
+                string target=passive!=null?recipe.title:recipe.evolutionPartner.title;
+                var weaponState=c.Equipment.Find(recipe);
+                int nextWeaponLevel=(weaponState?.level??0)+(weapon==recipe?1:0);
+                int maxWeaponLevel=Mathf.Max(1,recipe.maxLevel);
+                bool partnerReady=passive==recipe.evolutionPartner || c.Equipment.Find(recipe.evolutionPartner)!=null;
+                string progress=nextWeaponLevel==0?"공격형 미보유":"무기 Lv."+nextWeaponLevel+"/"+maxWeaponLevel;
+                string status=weaponState?.evolved==true?"진화 완료":
+                    nextWeaponLevel>=maxWeaponLevel && partnerReady?"선택 후 진화 가능 · 보물상자 필요":
+                    progress+(partnerReady?"":" · 강화형 필요");
+                TextAt(panel.transform,target+" → "+recipe.evolvedTitle,0,y+11,396,rowHeight-23,24,highlight).fontStyle=FontStyle.Bold;
+                TextAt(panel.transform,status,0,y-rowHeight*.5f+11,390,22,18,Color.white);
+            }
         }
         public void ShowChest(List<string> results,bool bossChest,bool final)
         {

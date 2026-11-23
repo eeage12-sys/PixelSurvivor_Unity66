@@ -39,15 +39,21 @@ namespace PixelSurvivor
                 Vector2 origin=c.Game.Player.transform.position,target;
                 if(!Target(origin,out target)){cooldowns[state.data]=0;continue;}
                 Fire(state,origin,target);
-                var d=state.data;
-                cooldowns[d]=Mathf.Max(0.12f,d.cooldown*Mathf.Max(0.2f,1-(state.level-1)*d.cooldownPerLevel)*c.CooldownFactor*(state.evolved?d.evolvedCooldown:1));
+                cooldowns[state.data]=AttackInterval(state.data,state.level,state.evolved);
             }
         }
+        internal float AttackInterval(WeaponData data,int level,bool evolved) =>
+            Mathf.Max(0.12f,data.cooldown*Mathf.Max(0.2f,1-(level-1)*data.cooldownPerLevel)*c.CooldownFactor*(evolved?data.evolvedCooldown:1));
+        internal float AttackPower(WeaponData data,int level,bool evolved) =>
+            data.damage*(1+(level-1)*data.damagePerLevel)*c.DamageFactor*(evolved?data.evolvedDamage:1);
+        internal float AttackArea(WeaponData data,int level,bool evolved) =>
+            data.area*(1+(level-1)*data.areaPerLevel)*c.AreaFactor*(evolved?data.evolvedArea:1);
+
         void Fire(WeaponState state,Vector2 origin,Vector2 target)
         {
             var d=state.data;int level=state.level-1;
-            float damage=d.damage*(1+level*d.damagePerLevel)*c.DamageFactor*(state.evolved?d.evolvedDamage:1);
-            float area=d.area*(1+level*d.areaPerLevel)*c.AreaFactor*(state.evolved?d.evolvedArea:1);
+            float damage=AttackPower(d,state.level,state.evolved);
+            float area=AttackArea(d,state.level,state.evolved);
             float duration=d.duration*c.DurationFactor;
             int count=d.projectileCount+c.ExtraProjectiles+(d.extraProjectileEvery>0?level/d.extraProjectileEvery:0)+(state.evolved?d.evolvedExtraProjectiles:0);
             int pierce=d.penetration+(state.evolved?d.evolvedPenetration:0);
