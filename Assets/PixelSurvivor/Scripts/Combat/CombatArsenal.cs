@@ -160,7 +160,8 @@ namespace PixelSurvivor
             {
                 if(e==null || !e.IsAlive)continue;Vector2 delta=(Vector2)e.transform.position-center;
                 if(delta.magnitude>radius+e.Radius || (forward!=Vector2.zero && Vector2.Dot(delta.normalized,forward)<dotLimit))continue;
-                e.TakeDamage(c.RollDamage(damage),hitColor);e.Knockback(delta,knock);
+                float rolled=c.RollDamage(damage,out bool critical);
+                e.TakeDamage(rolled,hitColor,critical);e.Knockback(delta,knock);
             }
             foreach(var p in c.Field.Props.ToArray())
             {

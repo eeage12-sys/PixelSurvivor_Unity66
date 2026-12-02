@@ -38,7 +38,7 @@ namespace PixelSurvivor
                 foreach(var p in c.Field.Props)
                     if(p!=null && !propHits.Contains(p) && GameRules.SegmentCircle(from,to,p.transform.position,radius+0.5f,out float f) && f<first){prop=p;enemy=null;first=f;}
                 if(enemy==null && prop==null)break;
-                if(enemy!=null){hits.Add(enemy);enemy.TakeDamage(c.RollDamage(damage),trailColor);enemy.Knockback(direction,knock);}
+                if(enemy!=null){hits.Add(enemy);float rolled=c.RollDamage(damage,out bool critical);enemy.TakeDamage(rolled,trailColor,critical);enemy.Knockback(direction,knock);}
                 else {propHits.Add(prop);prop.TakeDamage(damage);}
                 if(pattern==WeaponPattern.Comet)
                 {

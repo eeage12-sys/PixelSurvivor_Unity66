@@ -23,7 +23,7 @@ namespace PixelSurvivor
             foreach(var e in new List<Enemy>(c.Game.Spawner.ActiveEnemies))
             {
                 if(e==null || !e.IsAlive)continue;Vector2 delta=e.transform.position-transform.position;
-                if(Mathf.Abs(delta.magnitude-radius)<=0.6f+e.Radius){e.TakeDamage(c.RollDamage(damage),baseColor);e.Knockback(delta,knock);}
+                if(Mathf.Abs(delta.magnitude-radius)<=0.6f+e.Radius){float rolled=c.RollDamage(damage,out bool critical);e.TakeDamage(rolled,baseColor,critical);e.Knockback(delta,knock);}
             }
             foreach(var p in c.Field.Props.ToArray())if(p!=null && Mathf.Abs(Vector2.Distance(p.transform.position,transform.position)-radius)<1)p.TakeDamage(damage);
         }

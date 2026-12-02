@@ -95,7 +95,12 @@ namespace PixelSurvivor
         }
         public float IncomingDamage(float damage)
         { if(Random.value<Mathf.Clamp(Bonus(StatKind.Dodge),0,0.5f)) return 0;return Mathf.Max(1,damage-Bonus(StatKind.Armor)); }
-        public float RollDamage(float damage) => damage*(Random.value<Mathf.Clamp01(Bonus(StatKind.Critical)) ? 2 : 1);
+        public float RollDamage(float damage) => RollDamage(damage,out _);
+        public float RollDamage(float damage,out bool critical)
+        {
+            critical=Random.value<Mathf.Clamp01(Bonus(StatKind.Critical));
+            return damage*(critical?2:1);
+        }
         public void OnKill() {float heal=Bonus(StatKind.Leech);if(heal>0)Game.Health.Heal(heal);}
         public int ScaleExperience(int raw)
         { expRemainder+=raw*Mathf.Max(0,1+Bonus(StatKind.Experience));int whole=Mathf.FloorToInt(expRemainder);expRemainder-=whole;return whole; }

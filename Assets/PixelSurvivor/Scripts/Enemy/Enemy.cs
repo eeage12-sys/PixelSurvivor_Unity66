@@ -133,9 +133,10 @@ namespace PixelSurvivor
             visual.color = flash > 0 ? new Color(1, 0.18f, 0.2f) : tint;
             transform.localScale = visualScale * (flash > 0 ? 1.07f : 1f);
         }
-        public void TakeDamage(float amount,Color? impactColor=null)
+        public void TakeDamage(float amount,Color? impactColor=null,bool critical=false)
         {
             if (!IsAlive || game == null || !game.IsPlaying || amount <= 0) return;
+            CombatDamageNumber.Show(game,transform.position,radius,amount,critical);
             CurrentHP = Mathf.Max(0, CurrentHP - amount); flash = 0.16f;
             feedback.Play(.16f,IsBoss?.085f:.12f,new Color(1f,.1f,.16f));
             CombatAudio.Hit(CurrentHP <= 0);
